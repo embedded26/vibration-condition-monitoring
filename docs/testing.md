@@ -24,3 +24,13 @@ check when changing thresholds.
 
 `./entry.sh up && ./entry.sh demo`: pump-01 must end in zone D with UNBALANCE, fan-02 with
 BEARING_OUTER_RACE, motor-03 healthy.
+
+## PostgreSQL
+
+The suite uses SQLite by default. CI also runs it on PostgreSQL 16, the deployed database,
+and checks that the migrations match the models. To do the same locally, point
+`TEST_DATABASE_URL` at an empty throwaway database, because the tests drop every table:
+
+```bash
+TEST_DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/scratch ./entry.sh test
+```
