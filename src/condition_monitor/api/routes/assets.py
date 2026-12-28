@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -12,6 +14,7 @@ from condition_monitor.schemas import (
     AssetOut,
     BaselineRequest,
     BearingFrequenciesOut,
+    FindingOut,
     HealthOut,
     ReadingIn,
     ReadingOut,
@@ -143,6 +146,7 @@ def health(asset_id: int, db: Session = Depends(get_db)):
             points=result.points,
         )
     )
+    status_: Literal["no_data", "ok", "watch", "alarm"]
     if latest is None:
         status_ = "no_data"
     elif latest.zone == "D" or any(f.severity == "critical" for f in open_findings):
@@ -160,7 +164,7 @@ def health(asset_id: int, db: Session = Depends(get_db)):
         velocity_rms_mm_s=latest.velocity_rms_mm_s if latest else None,
         anomaly_score=latest.anomaly_score if latest else None,
         baseline_ready=asset.baseline is not None,
-        open_findings=list(open_findings),
+        open_findings=[FindingOut.model_validate(f) for f in open_findings],
         trend=trend,
         zone_limits_mm_s={"A/B": ab, "B/C": bc, "C/D": cd},
     )
