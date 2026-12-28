@@ -12,7 +12,7 @@ OpenAPI UI: `/docs`. All `/api/v1/*` routes need the `X-API-Key` header.
 | GET | `/api/v1/assets/{id}/readings?limit=` | Recent readings with findings |
 | GET | `/api/v1/assets/{id}/health` | Status, zone, health index, open findings, trend |
 | POST | `/api/v1/assets/{id}/baseline` | Rebuild baseline from the last N readings |
-| GET | `/api/v1/findings?severity&acknowledged&asset_id` | List findings |
+| GET | `/api/v1/findings?severity&acknowledged&cleared&asset_id` | List findings |
 | POST | `/api/v1/findings/{id}/ack` | Acknowledge finding |
 
 ## Create an asset
@@ -65,12 +65,17 @@ GET /api/v1/assets/1/health
 }
 ```
 
+Open findings are neither acknowledged nor cleared. A finding clears, and gets a
+`cleared_at`, once the latest `FINDING_CLEAR_READINGS` readings (default 3) of the asset no
+longer show its code. Cleared findings stay in `GET /api/v1/findings`.
+
 ## Validation
 
 | Field | Rule |
 |---|---|
 | `samples` | ≥ 256 values, finite, ≤ `MAX_WINDOW_SAMPLES` |
-| `sample_rate_hz` | 0 < fs ≤ 200 000 |
+| waveform length | ≥ 10 shaft revolutions: `samples / sample_rate_hz × shaft_hz ≥ 10` |
+| `sample_rate_hz` | 0 < fs ≤ 200 000, and above 6 × `shaft_hz` |
 | `shaft_hz` | 0 < f ≤ 1000 |
 | Bearing fields | all three or none; ball diameter < pitch diameter |
 | `machine_group` | `group1` (300 kW-50 MW) or `group2` (15-300 kW) |

@@ -16,6 +16,8 @@ class Settings(BaseSettings):
 
     baseline_samples: int = Field(default=10, ge=3, le=500)
     anomaly_z_threshold: float = Field(default=3.0, gt=0)
+    # Consecutive readings without a finding before it clears.
+    finding_clear_readings: int = Field(default=3, ge=1, le=100)
     max_window_samples: int = Field(default=65_536, ge=256)
     trend_window: int = Field(default=30, ge=3)
 

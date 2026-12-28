@@ -32,6 +32,10 @@ v_rms = sqrt( 2 / N² · Σ_band |A(f) / (2πf)|² ) · 1000   [mm/s]
 Integration in the frequency domain avoids the drift that time-domain integration
 produces with DC offsets.
 
+**Shortest waveform.** The spectrum has one bin per `1 / duration` Hz, and a Hann peak is
+four bins wide. A waveform must hold at least 10 shaft revolutions, or it is refused with a
+422: below about 5 the orders merge, and pure unbalance is also reported as misalignment.
+
 **Order amplitudes.** A Hann-windowed amplitude spectrum (corrected by the window's
 coherent gain) is searched within ±2 bins of `k · shaft_hz`. The peak acceleration is
 converted to velocity RMS: `a / (2πf) / √2`.
@@ -61,6 +65,9 @@ than 4x the median envelope level is reported as a race defect.
 | BEARING_OUTER_RACE / INNER_RACE | envelope peak > 4 × envelope median | warning, critical if kurtosis > 4 |
 | IMPACTING | kurtosis > 6 and no bearing finding | warning |
 | ANOMALY | max z-score ≥ threshold (default 3) | warning |
+
+A finding clears when the latest `FINDING_CLEAR_READINGS` readings, ordered by their own
+time, do not show its code. If the fault returns, a new finding is raised.
 
 ## Baseline and health index
 

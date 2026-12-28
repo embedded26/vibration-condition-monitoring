@@ -17,6 +17,11 @@ import numpy as np
 
 G = 9.80665  # m/s^2 per g
 
+# Shortest usable waveform, in shaft revolutions. With fewer than about 5, the 1x, 2x and 3x
+# peaks merge and one peak is reported as several faults. At 10 the overall velocity of a
+# running-speed tone is also within about 8 %, whatever its phase.
+MIN_REVOLUTIONS = 10
+
 
 @dataclass(frozen=True)
 class BearingGeometry:
@@ -81,6 +86,20 @@ def _validate(signal: np.ndarray, fs: float) -> None:
         raise SignalError("waveform contains NaN or infinite values")
 
 
+def _require_resolution(samples: int, fs: float, shaft_hz: float) -> None:
+    """Reject waveforms that cannot tell the shaft orders apart."""
+    if samples / fs * shaft_hz < MIN_REVOLUTIONS:
+        needed = math.ceil(MIN_REVOLUTIONS / shaft_hz * fs)
+        raise SignalError(
+            f"waveform too short: {MIN_REVOLUTIONS} revolutions at {shaft_hz:g} Hz need "
+            f"{needed} samples at this sample rate"
+        )
+    if fs <= 2 * 3 * shaft_hz:
+        raise SignalError(
+            f"sample rate too low: 3x running speed needs more than {6 * shaft_hz:g} Hz"
+        )
+
+
 def _amplitude_spectrum(x: np.ndarray, fs: float) -> tuple[np.ndarray, np.ndarray]:
     """Single-sided peak amplitude spectrum with Hann window (amplitude corrected)."""
     window = np.hanning(x.size)
@@ -132,6 +151,7 @@ def extract_features(
 ) -> Features:
     x = np.asarray(accel_g, dtype=float)
     _validate(x, fs)
+    _require_resolution(x.size, fs, shaft_hz)
     xc = x - x.mean()
 
     rms = float(np.sqrt(np.mean(xc**2)))

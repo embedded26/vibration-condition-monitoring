@@ -123,3 +123,59 @@ def test_readings_list(client):
     post_reading(client, a["id"], seed=1)
     rows = client.get(f"/api/v1/assets/{a['id']}/readings").json()
     assert len(rows) == 1 and "velocity_rms_mm_s" in rows[0]["features"]
+
+
+def test_reading_rejects_too_few_revolutions(client):
+    a = create(client)
+    samples = waveform(fs=10_240, seconds=0.025, one_x=4.0).tolist()
+    r = client.post(
+        f"/api/v1/assets/{a['id']}/readings", json={"sample_rate_hz": 10_240, "samples": samples}
+    )
+    assert r.status_code == 422 and "too short" in r.json()["detail"]
+    assert client.get("/api/v1/findings").json() == []
+
+
+def health(client, asset):
+    return client.get(f"/api/v1/assets/{asset['id']}/health").json()
+
+
+def test_findings_clear_after_healthy_readings(client):
+    a = create(client)
+    t0 = datetime(2026, 1, 1, tzinfo=UTC)
+    post_reading(client, a["id"], ts=t0, one_x=6.0, seed=1)
+    for day in (1, 2):
+        post_reading(client, a["id"], ts=t0 + timedelta(days=day), seed=day)
+    assert health(client, a)["status"] == "alarm"  # two healthy readings are not enough
+
+    post_reading(client, a["id"], ts=t0 + timedelta(days=3), seed=3)
+    h = health(client, a)
+    assert (h["status"], h["zone"], h["open_findings"]) == ("ok", "A", [])
+    history = client.get("/api/v1/findings", params={"cleared": True}).json()
+    assert {f["code"] for f in history} == {"ISO_ZONE_D", "UNBALANCE"}
+    assert all(f["cleared_at"].startswith("2026-01-04") for f in history)
+    assert client.get("/api/v1/findings", params={"cleared": False}).json() == []
+
+    post_reading(client, a["id"], ts=t0 + timedelta(days=4), one_x=6.0, seed=4)
+    assert health(client, a)["status"] == "alarm"  # a fault that returns is reported again
+
+
+def test_only_findings_no_longer_seen_clear(client):
+    a = create(client)
+    t0 = datetime(2026, 1, 1, tzinfo=UTC)
+    for day, one_x in enumerate((6.0, 2.0, 2.0, 2.0)):
+        post_reading(client, a["id"], ts=t0 + timedelta(days=day), one_x=one_x, seed=day)
+    h = health(client, a)
+    assert h["status"] == "watch"
+    assert {f["code"] for f in h["open_findings"]} == {"UNBALANCE"}
+
+
+def test_late_reading_does_not_reopen_an_alarm(client):
+    a = create(client)
+    b = create(client, dict(PUMP, name="pump-02"))
+    t0 = datetime(2026, 1, 1, tzinfo=UTC)
+    post_reading(client, b["id"], ts=t0, one_x=6.0, seed=9)
+    for day in (1, 2, 3):
+        post_reading(client, a["id"], ts=t0 + timedelta(days=day), seed=day)
+    post_reading(client, a["id"], ts=t0, one_x=6.0, seed=4)
+    assert health(client, a)["status"] == "ok"
+    assert health(client, b)["status"] == "alarm"  # other assets are left alone

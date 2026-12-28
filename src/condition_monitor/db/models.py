@@ -68,5 +68,7 @@ class Finding(Base):
     severity: Mapped[str] = mapped_column(String(16), nullable=False)
     message: Mapped[str] = mapped_column(String(255), nullable=False)
     acknowledged: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # Set once enough readings in a row no longer show the finding.
+    cleared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     reading: Mapped[Reading] = relationship(back_populates="findings")
