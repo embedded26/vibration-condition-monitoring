@@ -75,7 +75,7 @@ design, database, API, deployment, testing, security, runbook and ADRs.
 
 ## Tech stack
 
-Python 3.12, NumPy, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16, Docker, GitHub Actions,
+Python 3.13, NumPy, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16, Docker, GitHub Actions,
 pytest, ruff.
 
 ## License
