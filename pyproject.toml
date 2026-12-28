@@ -1,6 +1,6 @@
 [project]
 name = "vibration-condition-monitoring"
-version = "1.0.0"
+version = "0.1.0"
 description = "Vibration-based condition monitoring and predictive maintenance service for rotating machines"
 readme = "README.md"
 requires-python = ">=3.11"
