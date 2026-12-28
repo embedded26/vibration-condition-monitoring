@@ -42,6 +42,7 @@ erDiagram
         varchar severity
         varchar message
         bool acknowledged
+        timestamptz cleared_at
     }
 ```
 

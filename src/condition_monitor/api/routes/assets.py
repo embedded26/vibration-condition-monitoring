@@ -132,7 +132,11 @@ def health(asset_id: int, db: Session = Depends(get_db)):
     )
     open_findings = db.scalars(
         select(Finding)
-        .where(Finding.asset_id == asset_id, Finding.acknowledged.is_(False))
+        .where(
+            Finding.asset_id == asset_id,
+            Finding.acknowledged.is_(False),
+            Finding.cleared_at.is_(None),
+        )
         .order_by(Finding.ts.desc())
         .limit(50)
     ).all()

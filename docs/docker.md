@@ -40,5 +40,6 @@ Uvicorn.
 | `BASELINE_SAMPLES` | 10 | Readings used for the automatic baseline |
 | `ANOMALY_Z_THRESHOLD` | 3.0 | z-score that creates an ANOMALY finding |
 | `MAX_WINDOW_SAMPLES` | 65536 | Upper bound on waveform length |
+| `FINDING_CLEAR_READINGS` | 3 | Consecutive readings without a finding before it clears |
 | `TREND_WINDOW` | 30 | Readings used for trend fitting |
 | `SIM_INTERVAL_S` | 5 | Simulator posting interval |

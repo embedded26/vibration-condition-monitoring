@@ -15,6 +15,7 @@ router = APIRouter(prefix="/api/v1/findings", tags=["findings"])
 def list_findings(
     severity: Literal["info", "warning", "critical"] | None = None,
     acknowledged: bool | None = None,
+    cleared: bool | None = None,
     asset_id: int | None = None,
     limit: int = Query(default=200, ge=1, le=5000),
     db: Session = Depends(get_db),
@@ -24,6 +25,8 @@ def list_findings(
         q = q.where(Finding.severity == severity)
     if acknowledged is not None:
         q = q.where(Finding.acknowledged.is_(acknowledged))
+    if cleared is not None:
+        q = q.where(Finding.cleared_at.is_not(None) if cleared else Finding.cleared_at.is_(None))
     if asset_id is not None:
         q = q.where(Finding.asset_id == asset_id)
     return db.scalars(q.limit(limit)).all()

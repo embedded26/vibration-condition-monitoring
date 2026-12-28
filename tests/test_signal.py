@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from condition_monitor.services.signal import (
+    MIN_REVOLUTIONS,
     BearingGeometry,
     G,
     SignalError,
@@ -71,6 +72,27 @@ def test_envelope_detects_outer_race_impacts():
 def test_validation(bad, fs):
     with pytest.raises(SignalError):
         extract_features(bad, fs, 25)
+
+
+def test_short_waveform_is_refused_instead_of_misread():
+    # 256 samples at 10240 Hz hold 0.6 revolutions: 1x, 2x and 3x fall into the same bins.
+    x = waveform(fs=FS, seconds=256 / FS, one_x=4.0, two_x=0.0, three_x=0.0, noise_g=0.0)
+    with pytest.raises(SignalError, match="10 revolutions at 24.75 Hz need 4138 samples"):
+        extract_features(x, FS, shaft_hz=24.75)
+
+
+@pytest.mark.parametrize("phase", np.linspace(0, math.pi, 8, endpoint=False))
+@pytest.mark.parametrize("shaft_hz", [11.0, 24.75, 49.6])
+def test_shortest_accepted_waveform_keeps_orders_apart(shaft_hz, phase):
+    t = np.arange(math.ceil(MIN_REVOLUTIONS / shaft_hz * FS)) / FS
+    f = extract_features(order_component(t, shaft_hz, 4.0, phase), FS, shaft_hz)
+    assert f.velocity_rms_mm_s == pytest.approx(4.0, rel=0.1)
+    assert f.order_2x_mm_s < 0.05 and f.order_3x_mm_s < 0.05
+
+
+def test_sample_rate_must_cover_third_order():
+    with pytest.raises(SignalError, match="sample rate too low"):
+        extract_features(np.zeros(4096), 2000, shaft_hz=400)
 
 
 def test_g_constant():

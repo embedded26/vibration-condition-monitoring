@@ -54,6 +54,7 @@ class FindingOut(BaseModel):
     severity: str
     message: str
     acknowledged: bool
+    cleared_at: datetime | None
 
 
 class ReadingOut(BaseModel):

@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from condition_monitor.config import Settings
@@ -91,12 +91,41 @@ class AnalysisService:
                     message=f.message,
                 )
             )
+        self.db.flush()
+        self._clear_findings(asset)
         self.db.commit()
 
         if baseline is None:
             self._auto_baseline(asset)
         self.db.refresh(reading)
         return reading
+
+    def _clear_findings(self, asset: Asset) -> None:
+        """Clear findings that none of the latest readings show any more.
+
+        Readings are taken by their own time, so one that arrives late counts where it belongs.
+        """
+        n = self.settings.finding_clear_readings
+        recent = self.db.execute(
+            select(Reading.id, Reading.ts)
+            .where(Reading.asset_id == asset.id)
+            .order_by(Reading.ts.desc(), Reading.id.desc())
+            .limit(n)
+        ).all()
+        if len(recent) < n:
+            return
+        still_seen = self.db.scalars(
+            select(Finding.code).where(Finding.reading_id.in_([r.id for r in recent])).distinct()
+        ).all()
+        self.db.execute(
+            update(Finding)
+            .where(
+                Finding.asset_id == asset.id,
+                Finding.cleared_at.is_(None),
+                Finding.code.not_in(still_seen),
+            )
+            .values(cleared_at=recent[0].ts)
+        )
 
     def _auto_baseline(self, asset: Asset) -> None:
         """Commissioning: the first N readings of a new asset become its baseline."""
