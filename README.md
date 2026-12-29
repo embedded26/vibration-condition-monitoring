@@ -65,8 +65,9 @@ API docs: http://localhost:8000/docs (key in `.env`).
 | `setup`, `build`, `up`, `down`, `logs`, `ps`, `health` | Environment and stack |
 | `demo` | Post a 30-day demo history and print health |
 | `simulate` | Stream synthetic sensor data continuously |
-| `dev`, `test`, `lint`, `format` | Development |
-| `clean` | Remove everything |
+| `backup`, `restore` | Write the database to a file, or replace it with one |
+| `dev`, `test`, `lint`, `format`, `lock` | Development |
+| `clean` | Remove containers, stored data and caches |
 
 ## Documentation
 
