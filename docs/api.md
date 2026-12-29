@@ -5,6 +5,7 @@ OpenAPI UI: `/docs`. All `/api/v1/*` routes need the `X-API-Key` header.
 | Method | Path | Description |
 |---|---|---|
 | GET | `/health/live`, `/health/ready` | Liveness / readiness |
+| GET | `/metrics` | Request counts, durations and process figures in the Prometheus format; needs the API key |
 | GET/POST | `/api/v1/assets` | List / create assets |
 | GET/PUT/DELETE | `/api/v1/assets/{id}` | Read / update / delete asset |
 | GET | `/api/v1/assets/{id}/bearing-frequencies?shaft_hz=` | BPFO, BPFI, BSF, FTF |

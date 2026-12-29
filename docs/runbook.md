@@ -19,6 +19,33 @@
 | `days_to_zone_d` very large or null | Flat or improving trend | Expected; null means not increasing |
 | `/health/ready` 503 | Database down | `./entry.sh logs db`, check credentials |
 
+## Metrics
+
+`/metrics` counts requests by route and status, and measures how long they take. A crash counts as
+status 500. It needs the API key, so tell Prometheus to send it:
+
+```yaml
+scrape_configs:
+  - job_name: condition-monitor
+    http_headers:
+      X-API-Key: { files: [/etc/prometheus/condition-monitor.key] }
+    static_configs:
+      - targets: ["condition-monitor:8000"]
+```
+
+Two alerts to start with:
+
+```yaml
+- alert: ServerErrors
+  expr: sum(rate(http_requests_total{job="condition-monitor",status=~"5.."}[5m])) > 0
+  for: 5m
+- alert: ServiceDown
+  expr: up{job="condition-monitor"} == 0
+  for: 2m
+```
+
+The figures describe one API process and start at zero when it restarts.
+
 ## Procedures
 
 - **After repair/overhaul:** findings clear by themselves after 3 healthy readings; collect ~10 readings, rebuild baseline.
