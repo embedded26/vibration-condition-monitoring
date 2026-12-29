@@ -17,7 +17,7 @@ unplanned downtime in process and manufacturing plants. Typical situation today:
 ## Goal
 
 A backend service that receives raw acceleration waveforms, extracts standard
-condition-monitoring features, classifies severity according to **ISO 10816-3**, diagnoses
+condition-monitoring features, classifies severity according to **ISO 20816-3**, diagnoses
 common fault types, learns a per-machine **baseline** for anomaly detection and projects the
 **time to the zone C/D limit** from the trend.
 
@@ -28,12 +28,12 @@ common fault types, learns a per-machine **baseline** for anomaly detection and 
 | FR-1 | Register assets with machine class (ISO group, foundation), running speed and optional bearing geometry. |
 | FR-2 | Accept acceleration waveforms (g) with sample rate; validate length, values and limits. |
 | FR-3 | Compute time-domain features: RMS, peak, crest factor, kurtosis. |
-| FR-4 | Compute overall velocity RMS (10-1000 Hz) in mm/s using frequency-domain integration. |
+| FR-4 | Compute overall velocity RMS (10-1000 Hz, from 2 Hz below 600 r/min) in mm/s using frequency-domain integration. |
 | FR-5 | Compute 1x, 2x, 3x running-speed amplitudes (velocity RMS). |
 | FR-6 | Compute bearing defect frequencies (BPFO, BPFI, BSF, FTF) and envelope-spectrum amplitudes at BPFO/BPFI. |
-| FR-7 | Classify the ISO 10816-3 zone (A-D). |
+| FR-7 | Classify the ISO 20816-3 zone (A-D), with the limits of the machine class or of the asset. |
 | FR-8 | Diagnose unbalance, misalignment, looseness, outer/inner race defects and impacting. |
-| FR-9 | Build a statistical baseline automatically from the first N readings, or on demand. |
+| FR-9 | Build a statistical baseline automatically from the first N readings without a known fault, or on demand. |
 | FR-10 | Score anomalies against the baseline and combine with the zone into a 0-100 health index. |
 | FR-11 | Fit a trend of overall velocity and estimate days until the C/D limit. |
 | FR-12 | Store readings and findings; list, filter and acknowledge findings. |

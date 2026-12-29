@@ -7,7 +7,7 @@ reviewed by an analyst.
 
 from dataclasses import dataclass
 
-from condition_monitor.services import iso10816
+from condition_monitor.services import iso20816
 from condition_monitor.services.signal import Features
 
 
@@ -18,10 +18,10 @@ class Finding:
     message: str
 
 
-def diagnose(f: Features, group: str, foundation: str) -> tuple[str, list[Finding]]:
+def diagnose(f: Features, limits: iso20816.Limits) -> tuple[str, list[Finding]]:
     findings: list[Finding] = []
-    zone = iso10816.zone(f.velocity_rms_mm_s, group, foundation)
-    _, bc, cd = iso10816.limits(group, foundation)
+    zone = iso20816.zone(f.velocity_rms_mm_s, limits)
+    _, bc, _ = limits
 
     if zone == "C":
         findings.append(

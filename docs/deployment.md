@@ -17,7 +17,8 @@ flowchart LR
 3. `./entry.sh up` and `./entry.sh health`.
 4. Create assets with correct machine class and bearing data (from the bearing datasheet).
 5. Let each asset collect its commissioning readings (default 10) while it is known to be
-   in good condition; otherwise rebuild the baseline later with `POST /baseline`.
+   in good condition. Readings with a detected fault are left out, but a fault that no rule
+   detects would be learned as normal.
 6. Schedule `pg_dump` backups.
 
 ## Scaling

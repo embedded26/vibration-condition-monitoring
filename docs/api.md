@@ -11,7 +11,7 @@ OpenAPI UI: `/docs`. All `/api/v1/*` routes need the `X-API-Key` header.
 | POST | `/api/v1/assets/{id}/readings` | Submit a waveform for analysis |
 | GET | `/api/v1/assets/{id}/readings?limit=` | Recent readings with findings |
 | GET | `/api/v1/assets/{id}/health` | Status, zone, health index, open findings, trend |
-| POST | `/api/v1/assets/{id}/baseline` | Rebuild baseline from the last N readings |
+| POST | `/api/v1/assets/{id}/baseline` | Rebuild baseline from the last N readings (`last_n`, `accept_faults`) |
 | GET | `/api/v1/findings?severity&acknowledged&cleared&asset_id` | List findings |
 | POST | `/api/v1/findings/{id}/ack` | Acknowledge finding |
 
@@ -58,12 +58,19 @@ Response (abridged):
 GET /api/v1/assets/1/health
 {
   "asset": "pump-01", "status": "watch", "zone": "C", "health_index": 38,
-  "velocity_rms_mm_s": 3.21, "baseline_ready": true,
+  "velocity_rms_mm_s": 3.21, "baseline_ready": true, "baseline_note": null,
   "trend": {"slope_mm_s_per_day": 0.15, "days_to_zone_d": 8.6, "points": 30},
   "zone_limits_mm_s": {"A/B": 1.4, "B/C": 2.8, "C/D": 4.5},
   "open_findings": [ ... ]
 }
 ```
+
+Without a baseline, `baseline_note` says how many readings are usable for one, for example
+`4 of 10 usable readings; 3 show a fault or a stopped machine`. `POST .../baseline` answers 409 if
+one of the readings is not usable, unless `accept_faults` is true.
+
+Zones follow ISO 20816-3. Its 2026 edition adds a group for machines of 15 kW or less, which has
+no built-in limits here: enter them as `zone_limits_mm_s`.
 
 Open findings are neither acknowledged nor cleared. A finding clears, and gets a
 `cleared_at`, once the latest `FINDING_CLEAR_READINGS` readings (default 3) of the asset no
@@ -78,8 +85,9 @@ longer show its code. Cleared findings stay in `GET /api/v1/findings`.
 | `sample_rate_hz` | 0 < fs ≤ 200 000, and above 6 × `shaft_hz` |
 | `shaft_hz` | 0 < f ≤ 1000 |
 | Bearing fields | all three or none; ball diameter < pitch diameter |
-| `machine_group` | `group1` (300 kW-50 MW) or `group2` (15-300 kW) |
+| `machine_group` | `group1` (above 300 kW) or `group2` (15-300 kW) |
 | `foundation` | `rigid` or `flexible` |
+| `zone_limits_mm_s` | optional, three ascending limits A/B, B/C, C/D; replaces those of the class |
 
 Errors: 401 (auth), 404 (not found), 409 (duplicate name, no bearing geometry, baseline
-with too few readings), 422 (validation or invalid signal).
+with too few readings, or from readings that show a fault), 422 (validation or invalid signal).

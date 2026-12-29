@@ -42,7 +42,7 @@ flowchart LR
     TD --> F[Feature set]
     FD --> F
     ENV --> F
-    F --> ISO[ISO 10816-3 zone]
+    F --> ISO[ISO 20816-3 zone]
     F --> RULES[Fault rules]
     F --> BASE[Baseline z-score]
     ISO --> HI[Health index]

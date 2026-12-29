@@ -2,7 +2,8 @@
 
 All functions take an acceleration time waveform in g and the sample rate in Hz.
 Conventions follow common condition-monitoring practice:
-  * Overall velocity is the RMS of the band 10-1000 Hz in mm/s (ISO 10816 / 20816).
+  * Overall velocity is the RMS of the band 10-1000 Hz in mm/s (ISO 20816-3). The band starts
+    at 2 Hz for machines below 600 r/min.
   * Order amplitudes (1x, 2x, 3x running speed) are reported as velocity RMS in mm/s.
   * Bearing faults are detected with envelope analysis (demodulation) around a
     high-frequency band, then checking the envelope spectrum at the defect frequencies.
@@ -14,6 +15,8 @@ import math
 from dataclasses import asdict, dataclass
 
 import numpy as np
+
+from condition_monitor.services.iso20816 import frequency_band
 
 G = 9.80665  # m/s^2 per g
 
@@ -181,7 +184,7 @@ def extract_features(
         accel_peak_g=peak,
         crest_factor=peak / rms if rms > 0 else 0.0,
         kurtosis=kurt,
-        velocity_rms_mm_s=velocity_rms(x, fs),
+        velocity_rms_mm_s=velocity_rms(x, fs, frequency_band(shaft_hz)),
         dominant_freq_hz=dominant,
         order_1x_mm_s=order_vel(1),
         order_2x_mm_s=order_vel(2),

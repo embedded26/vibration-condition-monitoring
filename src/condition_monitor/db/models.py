@@ -20,6 +20,8 @@ class Asset(Base):
     location: Mapped[str] = mapped_column(String(128), default="", nullable=False)
     machine_group: Mapped[str] = mapped_column(String(16), default="group2", nullable=False)
     foundation: Mapped[str] = mapped_column(String(16), default="rigid", nullable=False)
+    # Zone boundaries of this machine, if the ones of its class do not suit it.
+    zone_limits_mm_s: Mapped[list[float] | None] = mapped_column(JSON(none_as_null=True))
     shaft_hz: Mapped[float] = mapped_column(Float, nullable=False)
     bearing_elements: Mapped[int | None] = mapped_column(Integer)
     bearing_ball_mm: Mapped[float | None] = mapped_column(Float)

@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from condition_monitor.services import iso10816
+from condition_monitor.services import iso20816
 from condition_monitor.services.baseline import anomaly_score, build_baseline, health_index
 from condition_monitor.services.diagnostics import diagnose
 from condition_monitor.services.signal import BearingGeometry, bearing_frequencies, extract_features
@@ -16,18 +16,18 @@ FS = 10_240
     "v,expected", [(1.0, "A"), (1.4, "B"), (2.79, "B"), (2.8, "C"), (4.5, "D"), (10, "D")]
 )
 def test_iso_zones_group2_rigid(v, expected):
-    assert iso10816.zone(v, "group2", "rigid") == expected
+    assert iso20816.zone(v, iso20816.limits("group2", "rigid")) == expected
 
 
 def test_iso_unknown_class():
     with pytest.raises(ValueError):
-        iso10816.zone(1, "group9", "rigid")
+        iso20816.limits("group9", "rigid")
 
 
 def codes(**kw):
     bf = bearing_frequencies(BearingGeometry(9, 7.94, 39.04), 24.75)
     f = extract_features(waveform(seed=3, **kw), FS, 24.75, bf)
-    return diagnose(f, "group2", "rigid")
+    return diagnose(f, iso20816.limits("group2", "rigid"))
 
 
 def test_healthy_has_no_findings():
@@ -102,3 +102,14 @@ def test_trend_flat_or_short():
     assert linear_trend([(t0, 1.0), (t0 + timedelta(days=1), 1.0)], 4.5) is None
     flat = linear_trend([(t0 + timedelta(days=d), 1.0) for d in range(5)], 4.5)
     assert flat.days_to_limit is None
+
+
+@pytest.mark.parametrize("shaft_hz", [2.5, 5.0, 9.9, 10.1, 25.0])
+def test_running_speed_vibration_counts_at_any_speed(shaft_hz):
+    # Below 600 r/min the 1x component lies outside the usual band of 10-1000 Hz.
+    x = waveform(fs=2048, seconds=16, shaft_hz=shaft_hz, one_x=3.0, two_x=0, three_x=0, seed=1)
+    assert extract_features(x, 2048, shaft_hz).velocity_rms_mm_s == pytest.approx(3.0, rel=0.08)
+
+
+def test_custom_limits_replace_those_of_the_class():
+    assert iso20816.limits("group2", "rigid", [1, 2, 3]) == (1, 2, 3)

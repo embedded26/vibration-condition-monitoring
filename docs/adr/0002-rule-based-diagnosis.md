@@ -9,7 +9,7 @@ when a system is first deployed.
 
 ## Decision
 Use explicit rules based on established vibration-analysis practice (order ratios,
-envelope peaks at bearing frequencies, kurtosis) and ISO 10816-3 zones. Every finding has
+envelope peaks at bearing frequencies, kurtosis) and ISO 20816-3 zones. Every finding has
 a code and a human-readable reason.
 
 ## Consequences

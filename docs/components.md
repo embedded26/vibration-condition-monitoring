@@ -9,7 +9,7 @@ flowchart LR
     analysis --> baseline
     analysis --> trend
     analysis --> models
-    diagnostics --> iso10816
+    diagnostics --> iso20816
     diagnostics --> signal
     synth --> signal
 ```
@@ -17,7 +17,7 @@ flowchart LR
 | Module | Pure? | Responsibility |
 |---|---|---|
 | `services.signal` | yes | NumPy feature extraction, bearing kinematics, envelope spectrum |
-| `services.iso10816` | yes | Zone limits table and lookup |
+| `services.iso20816` | yes | Zone limits table and lookup |
 | `services.diagnostics` | yes | Features → zone + list of findings |
 | `services.baseline` | yes | Baseline stats, one-sided z-score, health index |
 | `services.trend` | yes | Least-squares slope and time to limit |

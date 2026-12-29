@@ -18,3 +18,8 @@ added later behind the same `anomaly_score` interface.
 ## Consequences
 Detects relative change early with very little data; requires re-baselining after
 maintenance that changes the machine's normal behaviour.
+
+## Update 2026-12-29
+The automatic baseline takes only readings without a detected fault. A fault that no rule detects
+is still learned as normal, so commissioning readings should come from a machine that is known to
+be in good condition.

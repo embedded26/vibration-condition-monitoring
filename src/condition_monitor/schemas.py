@@ -1,20 +1,32 @@
 """API request and response models."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+Limit = Annotated[float, Field(gt=0, le=1000)]
 
 
 class AssetBase(BaseModel):
     location: str = Field(default="", max_length=128)
     machine_group: Literal["group1", "group2"] = "group2"
     foundation: Literal["rigid", "flexible"] = "rigid"
+    zone_limits_mm_s: tuple[Limit, Limit, Limit] | None = Field(
+        default=None, description="A/B, B/C and C/D boundaries, instead of those of the class"
+    )
     shaft_hz: float = Field(gt=0, le=1000, description="Nominal running speed in Hz")
     bearing_elements: int | None = Field(default=None, ge=3, le=100)
     bearing_ball_mm: float | None = Field(default=None, gt=0)
     bearing_pitch_mm: float | None = Field(default=None, gt=0)
     bearing_contact_deg: float = Field(default=0.0, ge=0, lt=90)
+
+    @field_validator("zone_limits_mm_s")
+    @classmethod
+    def limits_ascend(cls, v: tuple[float, float, float] | None):
+        if v is not None and not v[0] < v[1] < v[2]:
+            raise ValueError("zone limits must ascend")
+        return v
 
     @model_validator(mode="after")
     def bearing_complete(self):
@@ -88,6 +100,7 @@ class HealthOut(BaseModel):
     velocity_rms_mm_s: float | None
     anomaly_score: float | None
     baseline_ready: bool
+    baseline_note: str | None
     open_findings: list[FindingOut]
     trend: TrendOut | None
     zone_limits_mm_s: dict[str, float]
@@ -95,6 +108,9 @@ class HealthOut(BaseModel):
 
 class BaselineRequest(BaseModel):
     last_n: int = Field(default=10, ge=2, le=1000)
+    accept_faults: bool = Field(
+        default=False, description="Also use readings that show a fault or a stopped machine"
+    )
 
 
 class BearingFrequenciesOut(BaseModel):

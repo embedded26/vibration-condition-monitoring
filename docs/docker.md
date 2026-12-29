@@ -38,6 +38,7 @@ Uvicorn.
 | `POSTGRES_USER/PASSWORD/DB` | – | Database credentials |
 | `LOG_LEVEL` | INFO | Log verbosity |
 | `BASELINE_SAMPLES` | 10 | Readings used for the automatic baseline |
+| `BASELINE_MIN_VELOCITY_MM_S` | 0.05 | Readings below this count as a stopped machine and are left out of a baseline |
 | `ANOMALY_Z_THRESHOLD` | 3.0 | z-score that creates an ANOMALY finding |
 | `MAX_WINDOW_SAMPLES` | 65536 | Upper bound on waveform length |
 | `FINDING_CLEAR_READINGS` | 3 | Consecutive readings without a finding before it clears |

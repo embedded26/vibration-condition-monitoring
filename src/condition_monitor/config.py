@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./dev.db"
 
     baseline_samples: int = Field(default=10, ge=3, le=500)
+    # A reading below this is taken as a stopped machine and never becomes part of a baseline.
+    baseline_min_velocity_mm_s: float = Field(default=0.05, ge=0)
     anomaly_z_threshold: float = Field(default=3.0, gt=0)
     # Consecutive readings without a finding before it clears.
     finding_clear_readings: int = Field(default=3, ge=1, le=100)

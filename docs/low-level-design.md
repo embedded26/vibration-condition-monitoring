@@ -11,7 +11,7 @@ src/condition_monitor/
 ├── db/                     base.py, session.py, models.py
 └── services/
     ├── signal.py           Feature extraction, bearing frequencies, envelope
-    ├── iso10816.py         Zone limits and classification
+    ├── iso20816.py         Zone limits and classification
     ├── diagnostics.py      Fault rules -> findings
     ├── baseline.py         Baseline statistics, anomaly score, health index
     ├── trend.py            Linear trend and time-to-limit
@@ -74,9 +74,12 @@ time, do not show its code. If the fault returns, a new finding is raised.
 ```mermaid
 stateDiagram-v2
     [*] --> Commissioning: asset created
-    Commissioning --> Baselined: N readings stored (auto)
+    Commissioning --> Baselined: N usable readings (auto)
     Baselined --> Baselined: POST /baseline (after maintenance)
 ```
+
+A reading is usable if it is in zone A or B, has no fault finding and is not from a stopped
+machine. Otherwise a machine that is faulty from the start would never raise an anomaly.
 
 For each of velocity RMS, acceleration RMS, kurtosis and crest factor, mean and standard
 deviation are stored (std floored at 5 % of the mean). The anomaly score is the largest
