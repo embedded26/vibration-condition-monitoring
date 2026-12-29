@@ -24,6 +24,9 @@ All notable changes are documented here. The format follows
 - The image and CI use Python 3.15.
 - Zones follow ISO 20816-3, which replaced ISO 10816-3. The limits are the same.
 - Rebuilding a baseline from readings that show a fault needs `accept_faults`.
+- A reading more than 5 minutes in the future is refused. It would hide the real condition.
+- Limits: shaft speed from 0.01 Hz, sample rate from 1 Hz, bearing sizes from 0.001 mm to 100 m, samples up
+  to 1,000,000 g.
 
 ### Fixed
 - `./entry.sh setup` repeats an installation that was interrupted, and installs new package versions after an update.
@@ -31,6 +34,13 @@ All notable changes are documented here. The format follows
 - Readings of a faulty or stopped machine no longer become its automatic baseline, which hid the
   fault from then on.
 - Overall velocity of machines below 600 r/min starts at 2 Hz, so it includes their running speed.
+- Another `API_PORT` in `.env` moved the port inside the container too, so nothing answered.
+- Input that the service cannot use gets a clear 401, 413 or 422 instead of a 500: ids above 32 bits,
+  text with NUL characters, NaN and infinity, API keys that are not ASCII.
+- The size of a request body is limited before the key is checked.
+- A database host that vanished is noticed after 15 seconds, also on an open connection.
+- A reading with an absurd speed or amplitude, or from a silent sensor, gave a 500 or features that are not numbers.
+  An infinite bearing size was stored and then broke the list of assets.
 
 ## [0.1.0] - 2026-12-28
 First tagged release.

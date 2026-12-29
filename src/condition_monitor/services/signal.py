@@ -25,6 +25,9 @@ G = 9.80665  # m/s^2 per g
 # running-speed tone is also within about 8 %, whatever its phase.
 MIN_REVOLUTIONS = 10
 
+MAX_G = 1e6  # more than any accelerometer can measure
+SILENCE_G = 1e-12  # less than any can resolve
+
 
 @dataclass(frozen=True)
 class BearingGeometry:
@@ -87,6 +90,8 @@ def _validate(signal: np.ndarray, fs: float) -> None:
         raise SignalError("sample rate must be positive")
     if not np.all(np.isfinite(signal)):
         raise SignalError("waveform contains NaN or infinite values")
+    if np.max(np.abs(signal)) > MAX_G:
+        raise SignalError(f"waveform exceeds {MAX_G:g} g, check the unit")
 
 
 def _require_resolution(samples: int, fs: float, shaft_hz: float) -> None:
@@ -160,7 +165,7 @@ def extract_features(
     rms = float(np.sqrt(np.mean(xc**2)))
     peak = float(np.max(np.abs(xc)))
     std = float(xc.std())
-    kurt = float(np.mean(xc**4) / std**4) if std > 0 else 0.0
+    kurt = float(np.mean(xc**4) / std**4) if std > SILENCE_G else 0.0
 
     freqs, spec = _amplitude_spectrum(xc, fs)
     dominant = float(freqs[1:][np.argmax(spec[1:])]) if spec.size > 1 else 0.0
@@ -182,7 +187,7 @@ def extract_features(
     return Features(
         accel_rms_g=rms,
         accel_peak_g=peak,
-        crest_factor=peak / rms if rms > 0 else 0.0,
+        crest_factor=peak / rms if rms > SILENCE_G else 0.0,
         kurtosis=kurt,
         velocity_rms_mm_s=velocity_rms(x, fs, frequency_band(shaft_hz)),
         dominant_freq_hz=dominant,

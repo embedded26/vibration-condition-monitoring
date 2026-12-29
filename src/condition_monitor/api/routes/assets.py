@@ -18,6 +18,7 @@ from condition_monitor.schemas import (
     HealthOut,
     ReadingIn,
     ReadingOut,
+    ShaftSpeed,
     TrendOut,
 )
 from condition_monitor.services.analysis import AnalysisService, bearing_for, limits_for
@@ -74,7 +75,7 @@ def delete_asset(asset_id: int, db: Session = Depends(get_db)):
 
 @router.get("/{asset_id}/bearing-frequencies", response_model=BearingFrequenciesOut)
 def bearing_frequencies(
-    asset_id: int, shaft_hz: float | None = None, db: Session = Depends(get_db)
+    asset_id: int, shaft_hz: ShaftSpeed | None = None, db: Session = Depends(get_db)
 ):
     asset = _asset(db, asset_id)
     speed = shaft_hz or asset.shaft_hz
