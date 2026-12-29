@@ -13,6 +13,7 @@ All notable changes are documented here. The format follows
 - `baseline_note` in the health response says why an asset has no baseline yet.
 
 ### Changed
+- The image and CI use Python 3.15.
 - Zones follow ISO 20816-3, which replaced ISO 10816-3. The limits are the same.
 - Rebuilding a baseline from readings that show a fault needs `accept_faults`.
 

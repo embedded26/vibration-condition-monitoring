@@ -16,7 +16,7 @@ docker compose --profile demo up -d sensor-sim
 
 ## Image
 
-Multi-stage build on `python:3.13-slim`, dependencies in `/opt/venv`, non-root user,
+Multi-stage build on `python:3.15-slim`, dependencies in `/opt/venv`, non-root user,
 `HEALTHCHECK` on `/health/live`. The entrypoint runs `alembic upgrade head` before starting
 Uvicorn.
 
