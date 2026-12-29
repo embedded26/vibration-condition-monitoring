@@ -146,6 +146,17 @@ jobs:
           ./entry.sh restore saved.backup
           ready
           test "$(data) $(readings)" = "$before"
+      - name: Find the faults of three simulated machines
+        run: |
+          docker compose down -v
+          ./entry.sh up
+          curl -fsS --retry 40 --retry-delay 3 --retry-all-errors http://localhost:8000/health/ready > /dev/null
+          ./entry.sh demo | tee found.txt
+          grep 'step= 29 pump-01' found.txt | grep -q UNBALANCE
+          grep 'step= 29 fan-02' found.txt | grep -q BEARING_OUTER_RACE
+          grep '"motor-03", "status": "ok"' found.txt
+          # In the first 12 days no machine has a fault yet.
+          ! grep -E 'step= +([0-9]|1[01]) ' found.txt | grep -E 'UNBALANCE|BEARING'
       - name: Show the logs
         if: failure()
         run: docker compose logs --tail 60
