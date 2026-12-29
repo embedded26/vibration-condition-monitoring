@@ -17,8 +17,21 @@ flowchart LR
 3. `./entry.sh up` and `./entry.sh health`.
 4. Create assets with correct machine class and bearing data (from the bearing datasheet).
 5. Let each asset collect its commissioning readings (default 10) while it is known to be
-   in good condition; otherwise rebuild the baseline later with `POST /baseline`.
-6. Schedule `pg_dump` backups.
+   in good condition. Readings with a detected fault are left out, but a fault that no rule
+   detects would be learned as normal.
+6. Schedule backups, see below.
+
+## Backups
+
+```bash
+./entry.sh backup                # writes the database to backups/<time>.dump
+./entry.sh restore <file>        # stops the services, loads the file, starts them again
+```
+
+Run `backup` from cron and copy the files to another machine, together with `.env`: it holds the
+passwords, and the backup does not. `restore` keeps the data it replaces in a second database and says
+how to delete it. If the backup cannot be loaded, the current database stays as it is, and `./entry.sh up` starts the services
+again. CI runs both commands on every change.
 
 ## Scaling
 

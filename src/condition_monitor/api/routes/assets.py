@@ -20,8 +20,7 @@ from condition_monitor.schemas import (
     ReadingOut,
     TrendOut,
 )
-from condition_monitor.services import iso10816
-from condition_monitor.services.analysis import AnalysisService, bearing_for
+from condition_monitor.services.analysis import AnalysisService, bearing_for, limits_for
 from condition_monitor.services.signal import SignalError
 
 router = APIRouter(prefix="/api/v1/assets", tags=["assets"])
@@ -116,7 +115,7 @@ def list_readings(
 def rebuild_baseline(asset_id: int, body: BaselineRequest, db: Session = Depends(get_db)):
     asset = _asset(db, asset_id)
     try:
-        AnalysisService(db, get_settings()).rebuild_baseline(asset, body.last_n)
+        AnalysisService(db, get_settings()).rebuild_baseline(asset, body.last_n, body.accept_faults)
     except ValueError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from None
     db.refresh(asset)
@@ -126,7 +125,7 @@ def rebuild_baseline(asset_id: int, body: BaselineRequest, db: Session = Depends
 @router.get("/{asset_id}/health", response_model=HealthOut)
 def health(asset_id: int, db: Session = Depends(get_db)):
     asset = _asset(db, asset_id)
-    ab, bc, cd = iso10816.limits(asset.machine_group, asset.foundation)
+    ab, bc, cd = limits_for(asset)
     latest = db.scalar(
         select(Reading).where(Reading.asset_id == asset_id).order_by(Reading.ts.desc()).limit(1)
     )
@@ -140,7 +139,8 @@ def health(asset_id: int, db: Session = Depends(get_db)):
         .order_by(Finding.ts.desc())
         .limit(50)
     ).all()
-    result = AnalysisService(db, get_settings()).trend(asset)
+    service = AnalysisService(db, get_settings())
+    result = service.trend(asset)
     trend = (
         None
         if result is None
@@ -168,6 +168,7 @@ def health(asset_id: int, db: Session = Depends(get_db)):
         velocity_rms_mm_s=latest.velocity_rms_mm_s if latest else None,
         anomaly_score=latest.anomaly_score if latest else None,
         baseline_ready=asset.baseline is not None,
+        baseline_note=None if asset.baseline else service.baseline_note(asset),
         open_findings=[FindingOut.model_validate(f) for f in open_findings],
         trend=trend,
         zone_limits_mm_s={"A/B": ab, "B/C": bc, "C/D": cd},

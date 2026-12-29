@@ -15,6 +15,7 @@
 | 1x/2x amplitudes near zero but overall high | Wrong `shaft_hz` | Send measured speed in `shaft_hz` with each reading (VFD-driven machines) |
 | No bearing findings ever | No bearing geometry or sample rate too low | Add geometry; use fs ≥ 10 kHz so the resonance band is captured |
 | Many ANOMALY findings after maintenance | Baseline reflects old condition | `POST /api/v1/assets/{id}/baseline` with recent healthy readings |
+| `baseline_ready` stays false | `baseline_note` in the health response counts the readings that show a fault or a stopped machine | Repair the machine, or rebuild the baseline with `accept_faults` if this is its normal state |
 | `days_to_zone_d` very large or null | Flat or improving trend | Expected; null means not increasing |
 | `/health/ready` 503 | Database down | `./entry.sh logs db`, check credentials |
 

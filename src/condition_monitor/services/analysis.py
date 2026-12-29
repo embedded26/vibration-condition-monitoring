@@ -2,18 +2,19 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import ColumnElement, and_, func, select, update
 from sqlalchemy.orm import Session
 
 from condition_monitor.config import Settings
 from condition_monitor.db.models import Asset, Finding, Reading
-from condition_monitor.services import iso10816
+from condition_monitor.services import iso20816
 from condition_monitor.services.baseline import (
     Baseline,
     anomaly_score,
     build_baseline,
     health_index,
 )
+from condition_monitor.services.diagnostics import Finding as Diagnosis
 from condition_monitor.services.diagnostics import diagnose
 from condition_monitor.services.signal import (
     BearingGeometry,
@@ -21,6 +22,8 @@ from condition_monitor.services.signal import (
     extract_features,
 )
 from condition_monitor.services.trend import TrendResult, linear_trend
+
+ANOMALY = "ANOMALY"
 
 
 def bearing_for(asset: Asset, shaft_hz: float):
@@ -33,6 +36,10 @@ def bearing_for(asset: Asset, shaft_hz: float):
         )
         return bearing_frequencies(geom, shaft_hz)
     return None
+
+
+def limits_for(asset: Asset) -> iso20816.Limits:
+    return iso20816.limits(asset.machine_group, asset.foundation, asset.zone_limits_mm_s)
 
 
 def _baseline(asset: Asset) -> Baseline | None:
@@ -59,12 +66,18 @@ class AnalysisService:
         speed = shaft_hz or asset.shaft_hz
         features = extract_features(samples, sample_rate_hz, speed, bearing_for(asset, speed))
         fdict = features.as_dict()
-        zone, findings = diagnose(features, asset.machine_group, asset.foundation)
+        zone, findings = diagnose(features, limits_for(asset))
 
         baseline = _baseline(asset)
         score = anomaly_score(fdict, baseline) if baseline else None
         if score is not None and score >= self.settings.anomaly_z_threshold:
-            findings.append(_anomaly_finding(score))
+            findings.append(
+                Diagnosis(
+                    ANOMALY,
+                    "warning",
+                    f"Features deviate from baseline (max z-score {score:.1f}).",
+                )
+            )
 
         reading = Reading(
             asset_id=asset.id,
@@ -127,26 +140,59 @@ class AnalysisService:
             .values(cleared_at=recent[0].ts)
         )
 
+    def _usable_for_baseline(self) -> ColumnElement[bool]:
+        """Whether a reading shows a running machine without a known fault.
+
+        A baseline learned from a faulty machine would hide that fault from then on. ANOMALY
+        does not count, because it only says that the machine differs from the old baseline.
+        """
+        fault = Reading.findings.any(
+            and_(Finding.severity.in_(["warning", "critical"]), Finding.code != ANOMALY)
+        )
+        return and_(
+            Reading.zone.in_(["A", "B"]),
+            Reading.velocity_rms_mm_s >= self.settings.baseline_min_velocity_mm_s,
+            ~fault,
+        )
+
     def _auto_baseline(self, asset: Asset) -> None:
-        """Commissioning: the first N readings of a new asset become its baseline."""
+        """Commissioning: the first N usable readings of a new asset become its baseline."""
         n = self.settings.baseline_samples
         rows = self.db.scalars(
             select(Reading.features)
-            .where(Reading.asset_id == asset.id)
-            .order_by(Reading.ts)
+            .where(Reading.asset_id == asset.id, self._usable_for_baseline())
+            .order_by(Reading.ts, Reading.id)
             .limit(n)
         ).all()
         if len(rows) >= n:
             self.set_baseline(asset, list(rows))
 
-    def rebuild_baseline(self, asset: Asset, last_n: int) -> Baseline:
-        rows = self.db.scalars(
-            select(Reading.features)
+    def baseline_note(self, asset: Asset) -> str:
+        """Why the asset has no baseline yet."""
+        total, usable = self.db.execute(
+            select(func.count(), func.count().filter(self._usable_for_baseline())).where(
+                Reading.asset_id == asset.id
+            )
+        ).one()
+        note = f"{usable} of {self.settings.baseline_samples} usable readings"
+        if total > usable:
+            note += f"; {total - usable} show a fault or a stopped machine"
+        return note
+
+    def rebuild_baseline(self, asset: Asset, last_n: int, accept_faults: bool = False) -> Baseline:
+        rows = self.db.execute(
+            select(Reading.features, self._usable_for_baseline())
             .where(Reading.asset_id == asset.id)
-            .order_by(Reading.ts.desc())
+            .order_by(Reading.ts.desc(), Reading.id.desc())
             .limit(last_n)
         ).all()
-        return self.set_baseline(asset, list(rows))
+        unusable = sum(not usable for _, usable in rows)
+        if unusable and not accept_faults:
+            raise ValueError(
+                f"{unusable} of the last {len(rows)} readings show a fault or a stopped machine; "
+                "use fewer readings, or set accept_faults if this is the normal state"
+            )
+        return self.set_baseline(asset, [features for features, _ in rows])
 
     def set_baseline(self, asset: Asset, rows: list[dict]) -> Baseline:
         b = build_baseline(rows)
@@ -163,11 +209,5 @@ class AnalysisService:
             .limit(self.settings.trend_window)
         ).all()
         points = [(ts, v) for ts, v in reversed(rows)]
-        _, _, cd = iso10816.limits(asset.machine_group, asset.foundation)
+        _, _, cd = limits_for(asset)
         return linear_trend(points, cd)
-
-
-def _anomaly_finding(score: float):
-    from condition_monitor.services.diagnostics import Finding as F
-
-    return F("ANOMALY", "warning", f"Features deviate from baseline (max z-score {score:.1f}).")

@@ -5,7 +5,7 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 Predictive-maintenance backend for rotating machines. It receives raw **acceleration
-waveforms**, extracts standard vibration features, classifies severity per **ISO 10816-3**,
+waveforms**, extracts standard vibration features, classifies severity per **ISO 20816-3**,
 diagnoses **unbalance, misalignment, looseness and bearing defects** (envelope analysis),
 learns a per-machine **baseline** and projects **days until the alarm limit**.
 
@@ -22,16 +22,16 @@ machines by hand.
 - Crest factor, kurtosis, peak, RMS, dominant frequency
 - 1x / 2x / 3x running-speed components
 - Bearing defect frequencies (BPFO, BPFI, BSF, FTF) and **envelope spectrum** detection
-- ISO 10816-3 zones A-D for machine group and foundation type
+- ISO 20816-3 zones A-D for machine group and foundation type
 - Rule-based findings with severity and explanation
-- Automatic commissioning baseline, one-sided anomaly score, 0-100 health index
+- Automatic commissioning baseline from fault-free readings only, one-sided anomaly score, 0-100 health index
 - Trend fitting and **time-to-limit** estimate
 - REST API with OpenAPI docs, PostgreSQL, Alembic migrations, Docker, CI
 
 ```mermaid
 flowchart LR
     S[Sensor waveform] --> F[Features<br/>FFT, envelope]
-    F --> Z[ISO 10816 zone]
+    F --> Z[ISO 20816-3 zone]
     F --> R[Fault rules]
     F --> B[Baseline z-score]
     Z --> H[Health index + trend]
@@ -75,7 +75,7 @@ design, database, API, deployment, testing, security, runbook and ADRs.
 
 ## Tech stack
 
-Python 3.13, NumPy, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16, Docker, GitHub Actions,
+Python 3.15, NumPy, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16, Docker, GitHub Actions,
 pytest, ruff.
 
 ## License

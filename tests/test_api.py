@@ -179,3 +179,60 @@ def test_late_reading_does_not_reopen_an_alarm(client):
     post_reading(client, a["id"], ts=t0, one_x=6.0, seed=4)
     assert health(client, a)["status"] == "ok"
     assert health(client, b)["status"] == "alarm"  # other assets are left alone
+
+
+def _post_days(client, asset, days, **kw):
+    t0 = datetime(2026, 1, 1, tzinfo=UTC)
+    for day in days:
+        post_reading(client, asset["id"], ts=t0 + timedelta(days=day), seed=day, **kw)
+
+
+def test_faulty_machine_does_not_become_the_baseline(client):
+    a = create(client)
+    bpfo = bearing_frequencies(BearingGeometry(9, 7.94, 39.04), 24.75).bpfo
+    _post_days(client, a, range(6), one_x=4.0)  # unbalance
+    _post_days(client, a, range(6, 12), bpfo_hz=bpfo, bearing_amp_g=1.0)  # zone A, but damaged
+    h = health(client, a)
+    assert h["baseline_ready"] is False
+    assert h["baseline_note"] == "0 of 10 usable readings; 12 show a fault or a stopped machine"
+
+    _post_days(client, a, range(12, 22))  # repaired
+    h = health(client, a)
+    assert (h["baseline_ready"], h["baseline_note"]) == (True, None)
+    r = post_reading(client, a["id"], one_x=4.0, seed=50)
+    assert "ANOMALY" in {f["code"] for f in r["findings"]}
+
+
+def test_stopped_machine_does_not_become_the_baseline(client):
+    a = create(client)
+    _post_days(client, a, range(10), one_x=0, two_x=0, three_x=0, noise_g=0.0005)
+    assert health(client, a)["baseline_ready"] is False
+
+
+def test_rebuilding_the_baseline_from_faulty_readings_needs_consent(client):
+    a = create(client)
+    _post_days(client, a, range(3), one_x=4.0)
+    url = f"/api/v1/assets/{a['id']}/baseline"
+    refused = client.post(url, json={"last_n": 3})
+    assert refused.status_code == 409 and "accept_faults" in refused.json()["detail"]
+    assert client.post(url, json={"last_n": 3, "accept_faults": True}).status_code == 200
+
+
+def test_baseline_can_be_rebuilt_from_anomalous_but_healthy_readings(client):
+    a = create(client)
+    _post_days(client, a, range(10), one_x=0.4)
+    _post_days(client, a, range(10, 13), one_x=1.0)  # runs differently after an overhaul
+    assert {f["code"] for f in health(client, a)["open_findings"]} == {"ANOMALY"}
+    assert client.post(f"/api/v1/assets/{a['id']}/baseline", json={"last_n": 3}).status_code == 200
+
+
+def test_zone_limits_of_an_asset(client):
+    small = create(client, {"name": "s", "shaft_hz": 24.75, "zone_limits_mm_s": [0.3, 0.6, 0.8]})
+    assert post_reading(client, small["id"], seed=1)["zone"] == "D"
+    assert health(client, small)["zone_limits_mm_s"] == {"A/B": 0.3, "B/C": 0.6, "C/D": 0.8}
+    back = client.put(f"/api/v1/assets/{small['id']}", json={"shaft_hz": 24.75}).json()
+    assert back["zone_limits_mm_s"] is None
+    assert post_reading(client, small["id"], seed=1)["zone"] == "A"
+    for bad in ([1, 1, 2], [3, 2, 1], [0, 1, 2], [1, 2]):
+        body = {"name": "t", "shaft_hz": 25, "zone_limits_mm_s": bad}
+        assert client.post("/api/v1/assets", json=body).status_code == 422

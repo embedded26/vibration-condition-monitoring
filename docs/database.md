@@ -12,6 +12,7 @@ erDiagram
         varchar location
         varchar machine_group
         varchar foundation
+        json zone_limits_mm_s
         float shaft_hz
         int bearing_elements
         float bearing_ball_mm
