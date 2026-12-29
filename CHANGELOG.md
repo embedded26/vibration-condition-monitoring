@@ -7,6 +7,7 @@ All notable changes are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `./entry.sh backup` and `restore`, tested in CI.
 - `zone_limits_mm_s` sets the zone limits of a single asset, for machines whose class does not
   suit them, such as those of 15 kW or less.
 - `baseline_note` in the health response says why an asset has no baseline yet.

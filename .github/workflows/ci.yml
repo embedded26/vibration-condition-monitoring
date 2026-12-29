@@ -103,3 +103,27 @@ jobs:
           tags: vibration-condition-monitoring:ci
       - name: Validate compose file
         run: cp .env.example .env && docker compose config -q
+      - name: Back up a running stack, lose the data and restore it
+        run: |
+          docker compose down -v 2> /dev/null; rm .env
+          ./entry.sh up
+          URL=http://localhost:8000 KEY="$(grep '^API_KEY=' .env | cut -d= -f2)"
+          ready() { curl -fsS --retry 40 --retry-delay 3 --retry-all-errors "$URL/health/ready" > /dev/null; }
+          data()  { curl -fsS -H "X-API-Key: $KEY" "$URL/api/v1/assets" | jq -Sc '.'; }
+          ready
+          until [ "$(data)" != "[]" ]; do sleep 2; done   # the simulated sensor registers them
+          # The sensor goes on sending, so compare the first reading: it has its own time.
+          first() { curl -fsS -H "X-API-Key: $KEY" "$URL/api/v1/assets/1/readings?limit=500" | jq -Sc 'min_by(.ts)'; }
+          until [ "$(first)" != "null" ]; do sleep 2; done
+          before="$(first)"
+          ./entry.sh backup saved.backup
+          docker compose down -v
+          docker compose up -d api
+          ready
+          test "$(data)" = "[]"
+          ./entry.sh restore saved.backup
+          ready
+          test "$(first)" = "$before"
+      - name: Show the logs
+        if: failure()
+        run: docker compose logs --tail 60
