@@ -136,7 +136,7 @@ cmd_clean()  {
   find . -name __pycache__ -type d -prune -exec rm -rf {} +
   log "Clean complete"
 }
-cmd_simulate() { ensure_env; local port key; port="$(grep -E '^API_PORT=' .env | cut -d= -f2)"; key="$(grep -E '^API_KEY=' .env | cut -d= -f2)"; API_URL="http://localhost:${port:-8000}" API_KEY="$key" python3 scripts/sensor_simulator.py "$@"; }
+cmd_simulate() { ensure_env; ensure_venv; local port key; port="$(grep -E '^API_PORT=' .env | cut -d= -f2)"; key="$(grep -E '^API_KEY=' .env | cut -d= -f2)"; API_URL="http://localhost:${port:-8000}" API_KEY="$key" python3 scripts/sensor_simulator.py "$@"; }
 cmd_demo() { cmd_simulate --once; }
 
 main() {

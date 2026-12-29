@@ -17,6 +17,7 @@ All notable changes are documented here. The format follows
 - Rebuilding a baseline from readings that show a fault needs `accept_faults`.
 
 ### Fixed
+- `./entry.sh simulate` and `./entry.sh demo` failed when the Python packages were not installed on the machine.
 - Readings of a faulty or stopped machine no longer become its automatic baseline, which hid the
   fault from then on.
 - Overall velocity of machines below 600 r/min starts at 2 Hz, so it includes their running speed.
