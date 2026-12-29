@@ -25,6 +25,11 @@ check when changing thresholds.
 `./entry.sh up && ./entry.sh demo`: pump-01 must end in zone D with UNBALANCE, fan-02 with
 BEARING_OUTER_RACE, motor-03 healthy.
 
+## Simulated equipment
+
+CI also sends 30 days of simulated readings to the running service. It expects the unbalance of the pump and the
+bearing fault of the fan to be found, and no fault on the healthy motor.
+
 ## PostgreSQL
 
 The suite uses SQLite by default. CI also runs it on PostgreSQL 16, the deployed database,
