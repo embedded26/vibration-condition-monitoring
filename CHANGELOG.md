@@ -17,6 +17,9 @@ All notable changes are documented here. The format follows
 - `zone_limits_mm_s` sets the zone limits of a single asset, for machines whose class does not
   suit them, such as those of 15 kW or less.
 - `baseline_note` in the health response says why an asset has no baseline yet.
+- A release workflow that builds and signs everything for a tag and leaves a draft, which a person reads and publishes. It can be rehearsed.
+- CodeQL and a check of new dependencies on every pull request.
+- Issue forms, and release notes in `docs/releases/`.
 
 ### Changed
 - Containers of this project run without extra Linux rights, and their logs are limited to 50 MB each.
