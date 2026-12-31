@@ -1,6 +1,7 @@
 # Vibration Condition Monitoring
 
 [![CI](https://github.com/embedded26/vibration-condition-monitoring/actions/workflows/ci.yml/badge.svg)](https://github.com/embedded26/vibration-condition-monitoring/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/embedded26/vibration-condition-monitoring/badge)](https://scorecard.dev/viewer/?uri=github.com/embedded26/vibration-condition-monitoring)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 

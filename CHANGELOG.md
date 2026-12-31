@@ -21,6 +21,10 @@ All notable changes are documented here. The format follows
   `anomaly_score` are then null.
 - `READING_MAX_AGE_DAYS` is 35 by default. Raise it if you measure less often.
 
+### Security
+- The [OpenSSF Scorecard](https://scorecard.dev) rates the protection of this repository every week, and the README shows the result.
+- The base image is pinned by its digest, so a build always starts from the same image. Dependabot updates it.
+
 ## [3.0.0] - 2026-12-30
 
 ### Added
