@@ -27,8 +27,8 @@ from condition_monitor.services.signal import SignalError
 router = APIRouter(prefix="/api/v1/assets", tags=["assets"])
 
 
-def _asset(db: Session, asset_id: int) -> Asset:
-    asset = db.get(Asset, asset_id)
+def _asset(db: Session, asset_id: int, lock: bool = False) -> Asset:
+    asset = db.get(Asset, asset_id, with_for_update=lock)
     if asset is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "asset not found")
     return asset
@@ -87,7 +87,8 @@ def bearing_frequencies(
 
 @router.post("/{asset_id}/readings", response_model=ReadingOut, status_code=status.HTTP_201_CREATED)
 def add_reading(asset_id: int, body: ReadingIn, db: Session = Depends(get_db)):
-    asset = _asset(db, asset_id)
+    # One reading of an asset at a time, so that a reading sent twice is stored once.
+    asset = _asset(db, asset_id, lock=True)
     try:
         reading = AnalysisService(db, get_settings()).analyze(
             asset, body.samples, body.sample_rate_hz, body.shaft_hz, body.ts
@@ -128,7 +129,10 @@ def health(asset_id: int, db: Session = Depends(get_db)):
     asset = _asset(db, asset_id)
     ab, bc, cd = limits_for(asset)
     latest = db.scalar(
-        select(Reading).where(Reading.asset_id == asset_id).order_by(Reading.ts.desc()).limit(1)
+        select(Reading)
+        .where(Reading.asset_id == asset_id)
+        .order_by(Reading.ts.desc(), Reading.id.desc())
+        .limit(1)
     )
     open_findings = db.scalars(
         select(Finding)
@@ -151,6 +155,7 @@ def health(asset_id: int, db: Session = Depends(get_db)):
             points=result.points,
         )
     )
+    note = service.silence_note(latest) if latest else "no reading yet"
     status_: Literal["no_data", "ok", "watch", "alarm"]
     if latest is None:
         status_ = "no_data"
@@ -158,16 +163,22 @@ def health(asset_id: int, db: Session = Depends(get_db)):
         status_ = "alarm"
     elif latest.zone == "C" or open_findings:
         status_ = "watch"
+    elif note:
+        status_ = "no_data"
     else:
         status_ = "ok"
+    # A fault that was seen last stays visible. A good value that no longer holds does not.
+    shown = latest if latest and (note is None or latest.zone in "CD") else None
     return HealthOut(
         asset_id=asset.id,
         asset=asset.name,
         status=status_,
-        zone=latest.zone if latest else None,
-        health_index=latest.health_index if latest else None,
+        status_note=note,
+        last_reading_at=latest.ts if latest else None,
+        zone=shown.zone if shown else None,
+        health_index=shown.health_index if shown else None,
         velocity_rms_mm_s=latest.velocity_rms_mm_s if latest else None,
-        anomaly_score=latest.anomaly_score if latest else None,
+        anomaly_score=shown.anomaly_score if shown else None,
         baseline_ready=asset.baseline is not None,
         baseline_note=None if asset.baseline else service.baseline_note(asset),
         open_findings=[FindingOut.model_validate(f) for f in open_findings],

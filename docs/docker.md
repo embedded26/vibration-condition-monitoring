@@ -38,9 +38,10 @@ Uvicorn.
 | `POSTGRES_USER/PASSWORD/DB` | – | Database credentials |
 | `LOG_LEVEL` | INFO | Log verbosity |
 | `BASELINE_SAMPLES` | 10 | Readings used for the automatic baseline |
-| `BASELINE_MIN_VELOCITY_MM_S` | 0.05 | Readings below this count as a stopped machine and are left out of a baseline |
+| `BASELINE_MIN_VELOCITY_MM_S` | 0.05 | Readings below this count as a stopped machine or a dead sensor. They are left out of baselines and trends and clear no finding |
 | `ANOMALY_Z_THRESHOLD` | 3.0 | z-score that creates an ANOMALY finding |
 | `MAX_WINDOW_SAMPLES` | 65536 | Upper bound on waveform length |
 | `FINDING_CLEAR_READINGS` | 3 | Consecutive readings without a finding before it clears |
+| `READING_MAX_AGE_DAYS` | 35 | Without a newer reading the status is `no_data`. Set it above your measuring interval, 0 switches it off |
 | `TREND_WINDOW` | 30 | Readings used for trend fitting |
 | `SIM_INTERVAL_S` | 5 | Simulator posting interval |

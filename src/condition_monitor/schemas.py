@@ -124,6 +124,8 @@ class HealthOut(BaseModel):
     asset_id: int
     asset: str
     status: Literal["no_data", "ok", "watch", "alarm"]
+    status_note: str | None
+    last_reading_at: datetime | None
     zone: str | None
     health_index: int | None
     velocity_rms_mm_s: float | None

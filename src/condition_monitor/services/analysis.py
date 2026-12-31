@@ -1,6 +1,6 @@
 """Application service: turns a raw waveform into a stored, diagnosed reading."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import ColumnElement, and_, func, select, update
 from sqlalchemy.orm import Session
@@ -79,6 +79,14 @@ class AnalysisService:
                 )
             )
 
+        if ts is not None:
+            stored = self.db.scalars(
+                select(Reading).where(Reading.asset_id == asset.id, Reading.ts == ts)
+            )
+            for reading in stored:
+                if reading.features == fdict:
+                    return reading  # sent again, for example after a lost answer
+
         reading = Reading(
             asset_id=asset.id,
             ts=ts or datetime.now(UTC),
@@ -117,11 +125,12 @@ class AnalysisService:
         """Clear findings that none of the latest readings show any more.
 
         Readings are taken by their own time, so one that arrives late counts where it belongs.
+        A stopped machine or a dead sensor shows no fault either, so only a running machine counts.
         """
         n = self.settings.finding_clear_readings
         recent = self.db.execute(
             select(Reading.id, Reading.ts)
-            .where(Reading.asset_id == asset.id)
+            .where(Reading.asset_id == asset.id, self._running())
             .order_by(Reading.ts.desc(), Reading.id.desc())
             .limit(n)
         ).all()
@@ -135,10 +144,24 @@ class AnalysisService:
             .where(
                 Finding.asset_id == asset.id,
                 Finding.cleared_at.is_(None),
+                Finding.ts <= recent[0].ts,
                 Finding.code.not_in(still_seen),
             )
             .values(cleared_at=recent[0].ts)
         )
+
+    def _running(self) -> ColumnElement[bool]:
+        return Reading.velocity_rms_mm_s >= self.settings.baseline_min_velocity_mm_s
+
+    def silence_note(self, latest: Reading) -> str | None:
+        """Why the latest reading says nothing about the machine now, or None if it does."""
+        if latest.velocity_rms_mm_s < self.settings.baseline_min_velocity_mm_s:
+            return "the latest reading shows no vibration: a stopped machine or a dead sensor"
+        max_age = self.settings.reading_max_age_days
+        ts = latest.ts if latest.ts.tzinfo else latest.ts.replace(tzinfo=UTC)  # SQLite
+        if max_age and datetime.now(UTC) - ts > timedelta(days=max_age):
+            return f"the latest reading is more than {max_age:g} days old"
+        return None
 
     def _usable_for_baseline(self) -> ColumnElement[bool]:
         """Whether a reading shows a running machine without a known fault.
@@ -151,7 +174,7 @@ class AnalysisService:
         )
         return and_(
             Reading.zone.in_(["A", "B"]),
-            Reading.velocity_rms_mm_s >= self.settings.baseline_min_velocity_mm_s,
+            self._running(),
             ~fault,
         )
 
@@ -204,7 +227,7 @@ class AnalysisService:
     def trend(self, asset: Asset) -> TrendResult | None:
         rows = self.db.execute(
             select(Reading.ts, Reading.velocity_rms_mm_s)
-            .where(Reading.asset_id == asset.id)
+            .where(Reading.asset_id == asset.id, self._running())
             .order_by(Reading.ts.desc())
             .limit(self.settings.trend_window)
         ).all()

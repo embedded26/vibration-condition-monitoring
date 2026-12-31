@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 # they never use DATABASE_URL from the caller's environment.
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "sqlite:///./test.db")
 os.environ["API_KEY"] = "test-key-123456"
+os.environ["READING_MAX_AGE_DAYS"] = "0"  # the tests use fixed dates
 
 from condition_monitor.config import get_settings  # noqa: E402
 from condition_monitor.db import models  # noqa: E402,F401
