@@ -11,6 +11,7 @@ All notable changes are documented here. The format follows
   of zeros turned a zone D alarm into `ok` with a health index of 100.
 - A machine whose readings stopped long ago is no longer `ok`. See `READING_MAX_AGE_DAYS`.
 - A reading sent twice with the same `ts` is stored once. Repeats of one good reading cleared an alarm.
+- `entry.sh` and the container start in a clone on Windows. Git changed the line endings of the scripts.
 
 ### Added
 - `last_reading_at` and `status_note` in the health response.
