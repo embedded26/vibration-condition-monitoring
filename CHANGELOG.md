@@ -4,6 +4,22 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- A dead sensor or a stopped machine no longer clears an alarm or counts as healthy. Three readings
+  of zeros turned a zone D alarm into `ok` with a health index of 100.
+- A machine whose readings stopped long ago is no longer `ok`. See `READING_MAX_AGE_DAYS`.
+- A reading sent twice with the same `ts` is stored once. Repeats of one good reading cleared an alarm.
+
+### Added
+- `last_reading_at` and `status_note` in the health response.
+
+### Changed
+- `status` can be `no_data` for a machine that has readings. `zone`, `health_index` and
+  `anomaly_score` are then null.
+- `READING_MAX_AGE_DAYS` is 35 by default. Raise it if you measure less often.
+
 ## [3.0.0] - 2026-12-30
 
 ### Added

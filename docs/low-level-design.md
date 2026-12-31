@@ -67,7 +67,8 @@ than 4x the median envelope level is reported as a race defect.
 | ANOMALY | max z-score ≥ threshold (default 3) | warning |
 
 A finding clears when the latest `FINDING_CLEAR_READINGS` readings, ordered by their own
-time, do not show its code. If the fault returns, a new finding is raised.
+time, do not show its code. Readings below `BASELINE_MIN_VELOCITY_MM_S` are left out here and in
+the trend, because a stopped machine or a dead sensor shows no fault either. If the fault returns, a new finding is raised.
 
 ## Baseline and health index
 

@@ -16,11 +16,14 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./dev.db"
 
     baseline_samples: int = Field(default=10, ge=3, le=500)
-    # A reading below this is taken as a stopped machine and never becomes part of a baseline.
+    # A reading below this is taken as a stopped machine or a dead sensor. It never becomes part of
+    # a baseline or a trend and clears no finding.
     baseline_min_velocity_mm_s: float = Field(default=0.05, ge=0)
     anomaly_z_threshold: float = Field(default=3.0, gt=0)
     # Consecutive readings without a finding before it clears.
     finding_clear_readings: int = Field(default=3, ge=1, le=100)
+    # Without a newer reading than this the health is unknown. 0 switches the check off.
+    reading_max_age_days: float = Field(default=35, ge=0, le=36_500)
     max_window_samples: int = Field(default=65_536, ge=256)
     trend_window: int = Field(default=30, ge=3)
 

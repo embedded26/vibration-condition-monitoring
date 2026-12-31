@@ -58,13 +58,19 @@ Response (abridged):
 ```json
 GET /api/v1/assets/1/health
 {
-  "asset": "pump-01", "status": "watch", "zone": "C", "health_index": 38,
+  "asset": "pump-01", "status": "watch", "status_note": null,
+  "last_reading_at": "2026-12-30T06:00:00Z", "zone": "C", "health_index": 38,
   "velocity_rms_mm_s": 3.21, "baseline_ready": true, "baseline_note": null,
   "trend": {"slope_mm_s_per_day": 0.15, "days_to_zone_d": 8.6, "points": 30},
   "zone_limits_mm_s": {"A/B": 1.4, "B/C": 2.8, "C/D": 4.5},
   "open_findings": [ ... ]
 }
 ```
+
+`status` is `no_data` if nothing is known about the machine now: there is no reading, the latest
+one shows no vibration (a stopped machine or a dead sensor), or it is older than
+`READING_MAX_AGE_DAYS`. `status_note` says which. A fault that was seen before stays a `watch` or
+an `alarm`.
 
 Without a baseline, `baseline_note` says how many readings are usable for one, for example
 `4 of 10 usable readings; 3 show a fault or a stopped machine`. `POST .../baseline` answers 409 if
@@ -75,7 +81,10 @@ no built-in limits here: enter them as `zone_limits_mm_s`.
 
 Open findings are neither acknowledged nor cleared. A finding clears, and gets a
 `cleared_at`, once the latest `FINDING_CLEAR_READINGS` readings (default 3) of the asset no
-longer show its code. Cleared findings stay in `GET /api/v1/findings`.
+longer show its code. Readings without vibration do not count. Cleared findings stay in `GET /api/v1/findings`.
+
+A reading with the same `ts` and the same waveform as a stored one is not stored again. The answer
+holds the stored one, so a client that got no answer can send it again. This needs a `ts`.
 
 ## Validation
 

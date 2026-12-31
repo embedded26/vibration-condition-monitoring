@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
+from condition_monitor.config import get_settings
 from condition_monitor.services.signal import BearingGeometry, bearing_frequencies
 from condition_monitor.services.synth import waveform
 
@@ -236,3 +237,61 @@ def test_zone_limits_of_an_asset(client):
     for bad in ([1, 1, 2], [3, 2, 1], [0, 1, 2], [1, 2]):
         body = {"name": "t", "shaft_hz": 25, "zone_limits_mm_s": bad}
         assert client.post("/api/v1/assets", json=body).status_code == 422
+
+
+STILL = {"one_x": 0, "two_x": 0, "three_x": 0, "noise_g": 0}
+
+
+def test_a_dead_sensor_does_not_clear_an_alarm(client):
+    a = create(client)
+    _post_days(client, a, range(3))
+    _post_days(client, a, range(3, 4), one_x=6.0)
+    _post_days(client, a, range(4, 8), **STILL)
+    h = health(client, a)
+    assert (h["status"], h["zone"], h["health_index"]) == ("alarm", None, None)
+    assert "dead sensor" in h["status_note"]
+    assert h["last_reading_at"].startswith("2026-01-08")
+    assert h["trend"]["points"] == 4  # the silent readings do not pull the trend down
+
+    _post_days(client, a, range(8, 10))
+    assert health(client, a)["status"] == "alarm"
+    _post_days(client, a, range(10, 11))  # the third reading of the running machine
+    h = health(client, a)
+    assert (h["status"], h["status_note"], h["zone"]) == ("ok", None, "A")
+
+
+def test_a_machine_without_vibration_is_not_reported_as_healthy(client):
+    a = create(client)
+    assert health(client, a)["status_note"] == "no reading yet"
+    _post_days(client, a, range(2))
+    _post_days(client, a, range(2, 3), **STILL)
+    h = health(client, a)
+    assert (h["status"], h["zone"], h["health_index"]) == ("no_data", None, None)
+
+
+def test_an_old_reading_is_not_reported_as_healthy(client, monkeypatch):
+    monkeypatch.setenv("READING_MAX_AGE_DAYS", "35")
+    get_settings.cache_clear()
+    good, bad = create(client), create(client, dict(PUMP, name="pump-02"))
+    now = datetime.now(UTC)
+    post_reading(client, good["id"], ts=now - timedelta(days=36), seed=1)
+    post_reading(client, bad["id"], ts=now - timedelta(days=36), one_x=6.0, seed=1)
+    h = health(client, good)
+    assert (h["status"], h["zone"]) == ("no_data", None)
+    assert h["status_note"] == "the latest reading is more than 35 days old"
+    h = health(client, bad)
+    assert (h["status"], h["zone"]) == ("alarm", "D")
+
+    post_reading(client, good["id"], ts=now - timedelta(days=34), seed=2)
+    assert health(client, good)["status"] == "ok"
+
+
+def test_a_reading_sent_again_is_stored_once(client):
+    a = create(client)
+    t0 = datetime(2026, 1, 1, tzinfo=UTC)
+    post_reading(client, a["id"], ts=t0, one_x=6.0, seed=1)
+    ids = {post_reading(client, a["id"], ts=t0 + timedelta(days=1), seed=2)["id"] for _ in "123"}
+    assert len(ids) == 1
+    assert health(client, a)["status"] == "alarm"
+    # Another waveform at the same time, for example from a second direction, is a new reading.
+    assert post_reading(client, a["id"], ts=t0 + timedelta(days=1), seed=3)["id"] not in ids
