@@ -130,7 +130,7 @@ cmd_lint()   { ensure_venv; ruff check src tests scripts; ruff format --check sr
 cmd_lock() {
   command -v uv >/dev/null || die "uv is required: https://docs.astral.sh/uv/"
   local f; for f in requirements requirements-dev; do
-    uv pip compile --quiet --universal --python-version 3.11 --generate-hashes "$f.in" -o "$f.txt" "$@"
+    uv pip compile --quiet --universal --python-version 3.12 --generate-hashes "$f.in" -o "$f.txt" "$@"
   done
 }
 cmd_format() { ensure_venv; ruff check --fix src tests scripts; ruff format src tests scripts; }

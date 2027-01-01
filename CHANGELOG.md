@@ -17,6 +17,8 @@ All notable changes are documented here. The format follows
 - `last_reading_at` and `status_note` in the health response.
 
 ### Changed
+- Python 3.12 is the minimum now. NumPy no longer supports 3.11, and that stopped the automatic updates. The
+  container image is not affected.
 - `status` can be `no_data` for a machine that has readings. `zone`, `health_index` and
   `anomaly_score` are then null.
 - `READING_MAX_AGE_DAYS` is 35 by default. Raise it if you measure less often.
@@ -24,7 +26,6 @@ All notable changes are documented here. The format follows
 ### Security
 - The [OpenSSF Scorecard](https://scorecard.dev) rates the protection of this repository every week, and the README shows the result.
 - The base image is pinned by its digest, so a build always starts from the same image. Dependabot updates it.
-- Dependabot can update NumPy again. It failed because Python 3.11 needs an older NumPy than 3.12 and later.
 
 ## [3.0.0] - 2026-12-30
 
